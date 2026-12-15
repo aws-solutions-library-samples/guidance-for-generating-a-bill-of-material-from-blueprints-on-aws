@@ -6,6 +6,7 @@ export interface Job {
   progress: string
   currentStage?: string
   createdAt: number
+  updatedAt?: number
   completedAt?: number
   outputPrefix?: string
   error?: string

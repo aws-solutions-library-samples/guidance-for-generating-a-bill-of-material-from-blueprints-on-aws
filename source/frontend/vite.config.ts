@@ -3,7 +3,6 @@
 
 import { defineConfig } from "vite"
 import react from "@vitejs/plugin-react"
-import path from "path"
 
 // https://vitejs.dev/config/
 export default defineConfig({
@@ -11,7 +10,7 @@ export default defineConfig({
 
   resolve: {
     alias: {
-      "@": path.resolve(__dirname, "./src"),
+      "@": new URL("./src", import.meta.url).pathname,
     },
   },
 
@@ -20,15 +19,23 @@ export default defineConfig({
     sourcemap: true,
     rollupOptions: {
       output: {
-        manualChunks: {
-          "react-vendor": ["react", "react-dom", "react-router-dom"],
-          "ui-vendor": [
-            "@radix-ui/react-dialog",
-            "@radix-ui/react-select",
-            "@radix-ui/react-alert-dialog",
-            "@radix-ui/react-progress",
+        // Vite 8 / rolldown replaced the object form of `manualChunks`
+        // with ordered `codeSplitting.groups` matched against module ids.
+        codeSplitting: {
+          groups: [
+            {
+              name: "react-vendor",
+              test: /[\\/]node_modules[\\/](react|react-dom|react-router|react-router-dom)[\\/]/,
+            },
+            {
+              name: "ui-vendor",
+              test: /[\\/]node_modules[\\/]@radix-ui[\\/]/,
+            },
+            {
+              name: "auth-vendor",
+              test: /[\\/]node_modules[\\/](react-oidc-context|aws-amplify|@aws-amplify)[\\/]/,
+            },
           ],
-          "auth-vendor": ["react-oidc-context", "aws-amplify"],
         },
       },
     },

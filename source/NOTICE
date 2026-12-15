@@ -112,5 +112,22 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ================================================================================
 
+AWS Architecture Icons
+----------------------
+
+frontend/public/architecture-icons/ contains unmodified PNG icons from the
+official AWS Architecture Icons asset package (release 07/31/2026), obtained
+from https://aws.amazon.com/architecture/icons/
+
+These icons are provided by Amazon Web Services and are used here to render the
+in-application architecture diagram. Their use is governed by the AWS Trademark
+Guidelines; see https://aws.amazon.com/trademark-guidelines/ for details. The
+icons are not covered by this project's Apache-2.0 license.
+
+Files: User.png, Amplify.png, Cognito.png, AgentCore.png, Bedrock.png, S3.png,
+DynamoDB.png, APIGateway.png, Lambda.png
+
+================================================================================
+
 For the full text of licenses, please see the individual LICENSE files
 in the source distribution or visit the project homepages.

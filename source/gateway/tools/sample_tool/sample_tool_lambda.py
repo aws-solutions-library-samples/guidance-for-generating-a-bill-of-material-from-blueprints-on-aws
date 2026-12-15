@@ -95,7 +95,9 @@ def handler(event, context):
                     len(text) if isinstance(text, str) else "n/a",
                     MAX_TEXT_CHARS,
                 )
-                return {"error": "Input text is missing or exceeds the maximum allowed length"}
+                return {
+                    "error": "Input text is missing or exceeds the maximum allowed length"
+                }
 
             # Analyze text
             result = analyze_text(text, N)

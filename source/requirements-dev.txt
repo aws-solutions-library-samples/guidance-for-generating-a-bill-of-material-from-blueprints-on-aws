@@ -1,4 +1,4 @@
-ruff==0.14.1
-aws-cdk-lib==2.220.0
-constructs==10.0.79
-pyyaml==6.0.1
+ruff==0.17.7
+aws-cdk-lib==2.279.0
+constructs==10.8.1
+pyyaml==6.0.3

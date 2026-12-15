@@ -1,6 +1,6 @@
 from pathlib import Path
 
-import fitz
+import pymupdf
 from strands import tool
 
 
@@ -23,12 +23,12 @@ def split_pdf_to_images(pdf_path: str, output_dir: str, dpi: int = 150) -> str:
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    doc = fitz.open(str(pdf_path))
+    doc = pymupdf.open(str(pdf_path))
     page_count = len(doc)
     image_paths = []
 
     zoom = dpi / 72
-    matrix = fitz.Matrix(zoom, zoom)
+    matrix = pymupdf.Matrix(zoom, zoom)
 
     for page_num in range(page_count):
         page = doc[page_num]

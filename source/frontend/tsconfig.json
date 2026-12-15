@@ -20,8 +20,7 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,
 
-    /* Path aliases */
-    "baseUrl": ".",
+    /* Path aliases — resolved relative to this tsconfig (no deprecated baseUrl) */
     "paths": {
       "@/*": ["./src/*"]
     }

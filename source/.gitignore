@@ -29,7 +29,10 @@ notebooks/examples/data
 frontend/public/aws-exports.json
 .venv
 scripts/zip-artifact/
-public/
+# Root-anchored: a bare "public/" also matched frontend/public/, which
+# silently excluded the architecture diagram assets served by the app.
+# The generated frontend/public/aws-exports.json stays ignored above.
+/public/
 .mkdocs/public/
 
 # Guidance submission artifacts (internal, not committed)
