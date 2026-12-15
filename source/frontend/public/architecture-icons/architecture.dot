@@ -1,0 +1,244 @@
+/*
+ * Blueprint Analyzer - architecture diagram
+ *
+ * Rendered in the browser by src/hooks/useArchitectureSvg.ts via
+ * @hpcc-js/wasm-graphviz. Image paths are written as "icons/<Name>.png";
+ * the hook rewrites the "icons/" prefix to "/architecture-icons/" at load
+ * time, so do not hard-code the served path here.
+ *
+ * Every node and cluster name below MUST exist as a key in
+ * src/data/architectureNodes.ts. ArchitecturePage.tsx reads the SVG
+ * <title> of a clicked g.node / g.cluster and looks the name up in
+ * ARCHITECTURE_NODES to populate the detail panel. Renaming a node here
+ * without updating that file silently breaks the click-through.
+ *
+ * Nodes use HTML-like table labels (icon row above, caption row below)
+ * rather than shape=none + labelloc=b: the table reserves real layout
+ * space for the image, so captions cannot overlap the icon.
+ */
+digraph BlueprintAnalyzer {
+  graph [
+    rankdir = LR
+    splines = spline
+    nodesep = 0.40
+    ranksep = 0.70
+    newrank = true
+    compound = true
+    fontname = "Helvetica,Arial,sans-serif"
+    fontsize = 13
+    pad = 0.35
+    bgcolor = "transparent"
+  ]
+
+  node [
+    shape = plaintext
+    fontname = "Helvetica,Arial,sans-serif"
+    fontsize = 10
+  ]
+
+  edge [
+    fontname = "Helvetica,Arial,sans-serif"
+    fontsize = 9
+    color = "#475569"
+    fontcolor = "#475569"
+    arrowsize = 0.7
+    penwidth = 1.1
+  ]
+
+  // ── Actor ────────────────────────────────────────────────────────
+  user [label = <
+    <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="1">
+      <TR><TD><IMG SRC="icons/User.png"/></TD></TR>
+      <TR><TD><FONT POINT-SIZE="10">User</FONT></TD></TR>
+    </TABLE>>]
+
+  // ── Frontend ─────────────────────────────────────────────────────
+  subgraph cluster_frontend {
+    graph [
+      label = "Frontend (React)"
+      style = "rounded,dashed"
+      color = "#2563eb"
+      fontcolor = "#2563eb"
+      fontsize = 12
+      labeljust = l
+      margin = 12
+    ]
+    pdf_upload [label = <
+      <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="1">
+        <TR><TD><IMG SRC="icons/Amplify.png"/></TD></TR>
+        <TR><TD><FONT POINT-SIZE="10">PDF Upload</FONT></TD></TR>
+      </TABLE>>]
+    results_viewer [label = <
+      <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="1">
+        <TR><TD><IMG SRC="icons/Amplify.png"/></TD></TR>
+        <TR><TD><FONT POINT-SIZE="10">Results Viewer</FONT></TD></TR>
+      </TABLE>>]
+    chat_interface [label = <
+      <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="1">
+        <TR><TD><IMG SRC="icons/Amplify.png"/></TD></TR>
+        <TR><TD><FONT POINT-SIZE="10">Chat Interface</FONT></TD></TR>
+      </TABLE>>]
+  }
+
+  // ── AgentCore ────────────────────────────────────────────────────
+  subgraph cluster_agentcore {
+    graph [
+      label = "Amazon Bedrock AgentCore"
+      style = "rounded,dashed"
+      color = "#d97706"
+      fontcolor = "#d97706"
+      fontsize = 12
+      labeljust = l
+      margin = 14
+    ]
+
+    api_gateway [label = <
+      <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="1">
+        <TR><TD><IMG SRC="icons/APIGateway.png"/></TD></TR>
+        <TR><TD><FONT POINT-SIZE="10">API Gateway</FONT></TD></TR>
+      </TABLE>>]
+    runtime [label = <
+      <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="1">
+        <TR><TD><IMG SRC="icons/AgentCore.png"/></TD></TR>
+        <TR><TD><FONT POINT-SIZE="10">AgentCore Runtime</FONT></TD></TR>
+      </TABLE>>]
+
+    subgraph cluster_pipeline {
+      graph [
+        label = "Analysis Pipeline (7 Stages)"
+        style = "rounded,dashed"
+        color = "#16a34a"
+        fontcolor = "#16a34a"
+        fontsize = 11
+        labeljust = l
+        margin = 12
+      ]
+      pdf_splitter [label = <
+        <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="1">
+          <TR><TD><IMG SRC="icons/Bedrock.png"/></TD></TR>
+          <TR><TD><FONT POINT-SIZE="10">1. PDF Splitter</FONT></TD></TR>
+        </TABLE>>]
+      page_analyzer [label = <
+        <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="1">
+          <TR><TD><IMG SRC="icons/Bedrock.png"/></TD></TR>
+          <TR><TD><FONT POINT-SIZE="10">2. Page Analyzers</FONT></TD></TR>
+          <TR><TD><FONT POINT-SIZE="8" COLOR="#64748b">Opus · vision · 4x</FONT></TD></TR>
+        </TABLE>>]
+      material_extractor [label = <
+        <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="1">
+          <TR><TD><IMG SRC="icons/Bedrock.png"/></TD></TR>
+          <TR><TD><FONT POINT-SIZE="10">3. Material Extractors</FONT></TD></TR>
+          <TR><TD><FONT POINT-SIZE="8" COLOR="#64748b">Sonnet · 4x</FONT></TD></TR>
+        </TABLE>>]
+      material_summarizer [label = <
+        <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="1">
+          <TR><TD><IMG SRC="icons/Bedrock.png"/></TD></TR>
+          <TR><TD><FONT POINT-SIZE="10">4. Material Summarizer</FONT></TD></TR>
+        </TABLE>>]
+      project_summarizer [label = <
+        <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="1">
+          <TR><TD><IMG SRC="icons/Bedrock.png"/></TD></TR>
+          <TR><TD><FONT POINT-SIZE="10">5. Project Summarizer</FONT></TD></TR>
+        </TABLE>>]
+      auditor [label = <
+        <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="1">
+          <TR><TD><IMG SRC="icons/Bedrock.png"/></TD></TR>
+          <TR><TD><FONT POINT-SIZE="10">6. Auditor</FONT></TD></TR>
+        </TABLE>>]
+      remediator [label = <
+        <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="1">
+          <TR><TD><IMG SRC="icons/Bedrock.png"/></TD></TR>
+          <TR><TD><FONT POINT-SIZE="10">7. Remediator</FONT></TD></TR>
+          <TR><TD><FONT POINT-SIZE="8" COLOR="#64748b">conditional</FONT></TD></TR>
+        </TABLE>>]
+    }
+
+    subgraph cluster_chat {
+      graph [
+        label = "Chat Agent"
+        style = "rounded,dashed"
+        color = "#7c3aed"
+        fontcolor = "#7c3aed"
+        fontsize = 11
+        labeljust = l
+        margin = 12
+      ]
+      chat_agent [label = <
+        <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="1">
+          <TR><TD><IMG SRC="icons/Bedrock.png"/></TD></TR>
+          <TR><TD><FONT POINT-SIZE="10">Chat Agent</FONT></TD></TR>
+        </TABLE>>]
+    }
+  }
+
+  // ── Storage ──────────────────────────────────────────────────────
+  subgraph cluster_storage {
+    graph [
+      label = "Storage"
+      style = "rounded,dashed"
+      color = "#4f46e5"
+      fontcolor = "#4f46e5"
+      fontsize = 12
+      labeljust = l
+      margin = 12
+    ]
+    s3_pdfs [label = <
+      <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="1">
+        <TR><TD><IMG SRC="icons/S3.png"/></TD></TR>
+        <TR><TD><FONT POINT-SIZE="10">S3 (PDFs + Images)</FONT></TD></TR>
+      </TABLE>>]
+    s3_results [label = <
+      <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="1">
+        <TR><TD><IMG SRC="icons/S3.png"/></TD></TR>
+        <TR><TD><FONT POINT-SIZE="10">S3 (Results)</FONT></TD></TR>
+      </TABLE>>]
+    dynamodb [label = <
+      <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="1">
+        <TR><TD><IMG SRC="icons/DynamoDB.png"/></TD></TR>
+        <TR><TD><FONT POINT-SIZE="10">DynamoDB</FONT></TD></TR>
+      </TABLE>>]
+  }
+
+  // ── User entry points ────────────────────────────────────────────
+  user -> pdf_upload     [label = "1. Upload PDF"]
+  user -> results_viewer [label = "2. View results"]
+  user -> chat_interface [label = "3. Ask questions"]
+
+  // ── Frontend to backend ──────────────────────────────────────────
+  pdf_upload     -> api_gateway [label = "Presigned URL"]
+  pdf_upload     -> runtime     [label = "Invoke (SSE)"]
+  results_viewer -> api_gateway [label = "Fetch results"]
+  chat_interface -> runtime     [label = "Chat (SSE)"]
+
+  // ── Runtime dispatch ─────────────────────────────────────────────
+  runtime -> pdf_splitter [label = "Execute", lhead = "cluster_pipeline"]
+  runtime -> chat_agent   [label = "Chat", lhead = "cluster_chat"]
+
+  // ── Pipeline flow ────────────────────────────────────────────────
+  pdf_splitter        -> page_analyzer       [label = "Page images"]
+  page_analyzer       -> material_extractor  [label = "Analyses"]
+  page_analyzer       -> project_summarizer  [label = "Analyses"]
+  material_extractor  -> material_summarizer [label = "Materials"]
+  material_summarizer -> auditor             [label = "Estimate"]
+  project_summarizer  -> auditor             [label = "Summary"]
+  auditor             -> remediator          [label = "If critical/major", color = "#dc2626", fontcolor = "#dc2626"]
+
+  // ── Layout pin ───────────────────────────────────────────────────
+  // Invisible edges place the storage cluster to the right of the
+  // pipeline. Without them the real (constraint=false) persistence
+  // edges loop far below the diagram, leaving a band of dead space.
+  remediator -> s3_results [style = invis]
+  remediator -> s3_pdfs    [style = invis]
+  remediator -> dynamodb   [style = invis]
+
+  // ── Persistence and control plane ────────────────────────────────
+  // Dashed, constraint=false: side-effect reads/writes and control-plane
+  // calls, not pipeline ordering, so they must not drive rank assignment.
+  pdf_upload  -> s3_pdfs    [label = "Direct upload", style = dashed, constraint = false]
+  api_gateway -> dynamodb   [label = "Job CRUD", style = dashed, constraint = false]
+  api_gateway -> s3_results [label = "Read results", style = dashed, constraint = false]
+  pdf_splitter -> s3_pdfs   [label = "Page images", style = dashed, constraint = false]
+  auditor     -> s3_results [label = "Save audit", style = dashed, constraint = false]
+  remediator  -> s3_results [label = "Save corrected", style = dashed, constraint = false]
+  chat_agent  -> s3_results [label = "Read context", style = dashed, constraint = false]
+}

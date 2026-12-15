@@ -28,7 +28,7 @@ Construction professionals today spend hours manually reviewing multi-page bluep
 
 ### Architecture
 
-![Architecture Diagram](docs/architecture-diagram/architecture.png)
+![Architecture Diagram](../assets/images/architecture.png)
 
 The pipeline processes uploaded PDF blueprints through the following steps:
 
