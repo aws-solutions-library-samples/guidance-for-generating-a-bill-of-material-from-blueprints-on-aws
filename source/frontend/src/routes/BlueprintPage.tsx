@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from "react"
+import { useState, useCallback, useEffect, useMemo } from "react"
 import { Button } from "@/components/ui/button"
 import { useAuth } from "@/hooks/useAuth"
 import { useAuth as useOidcAuth } from "react-oidc-context"
@@ -7,6 +7,8 @@ import JobList from "@/components/blueprint/JobList"
 import JobProgress from "@/components/blueprint/JobProgress"
 import ResultsViewer from "@/components/blueprint/ResultsViewer"
 import { Job } from "@/services/blueprintApi"
+import { useJobPolling } from "@/hooks/useJobPolling"
+import { deriveJobProgress } from "@/lib/jobStages"
 import {
   invokeBlueprintAnalysis,
   BlueprintProgressEvent,
@@ -21,17 +23,28 @@ interface RuntimeConfig {
   awsRegion: string
 }
 
+/** The SSE stream this browser owns, if any. */
+interface StreamState {
+  /** Job id assigned by the pipeline, known from the first event onwards. */
+  jobId: string | null
+  events: BlueprintProgressEvent[]
+  /** Set when the stream dropped while the run was still in flight. */
+  interrupted: boolean
+}
+
+const EMPTY_STREAM: StreamState = { jobId: null, events: [], interrupted: false }
+
 export default function BlueprintPage() {
   const { isAuthenticated, signIn, signOut, user } = useAuth()
   const oidcAuth = useOidcAuth()
   const navigate = useNavigate()
   const [view, setView] = useState<View>("dashboard")
-  const [selectedJob, setSelectedJob] = useState<Job | null>(null)
-  const [progressEvents, setProgressEvents] = useState<BlueprintProgressEvent[]>([])
-  const [pipelineStatus, setPipelineStatus] = useState<"processing" | "complete" | "failed">("processing")
+  const [selectedJobId, setSelectedJobId] = useState<string | null>(null)
+  /** Job the progress view is tracking - may be the streamed run or a reconnect. */
+  const [trackedJobId, setTrackedJobId] = useState<string | null>(null)
+  const [stream, setStream] = useState<StreamState>(EMPTY_STREAM)
   const [refreshTrigger, setRefreshTrigger] = useState(0)
   const [config, setConfig] = useState<RuntimeConfig | null>(null)
-  const [completedJobId, setCompletedJobId] = useState<string | null>(null)
 
   useEffect(() => {
     fetch("/aws-exports.json")
@@ -45,19 +58,46 @@ export default function BlueprintPage() {
       .catch(console.error)
   }, [])
 
+  // Poll the job record whenever the progress view is open. This is what lets the
+  // UI attach to a run already in flight (page reload, other tab, dropped stream).
+  const {
+    job: polledJob,
+    error: pollError,
+    isPolling,
+    refresh,
+  } = useJobPolling(trackedJobId, { enabled: view === "progress" })
+
+  // Only show live events when the tracked job is the one this browser streams.
+  const liveEvents = useMemo(() => {
+    if (stream.jobId === null) return trackedJobId === null ? stream.events : []
+    return trackedJobId === stream.jobId ? stream.events : []
+  }, [stream, trackedJobId])
+
+  const progress = useMemo(
+    () => deriveJobProgress({ events: liveEvents, job: polledJob }),
+    [liveEvents, polledJob]
+  )
+
+  const resolvedJobId = trackedJobId || stream.jobId
+
   const handleUploadComplete = useCallback(
     async (pdfKey: string, _filename: string) => {
       if (!config) return
 
       const accessToken = oidcAuth?.user?.access_token
       if (!accessToken) {
-        setPipelineStatus("failed")
-        setProgressEvents([{ type: "error", message: "Not authenticated" }])
+        setStream({
+          jobId: null,
+          events: [{ type: "error", message: "Not authenticated" }],
+          interrupted: false,
+        })
+        setTrackedJobId(null)
+        setView("progress")
         return
       }
 
-      setProgressEvents([])
-      setPipelineStatus("processing")
+      setStream(EMPTY_STREAM)
+      setTrackedJobId(null)
       setView("progress")
 
       try {
@@ -67,33 +107,50 @@ export default function BlueprintPage() {
           config.awsRegion,
           accessToken,
           (event) => {
-            setProgressEvents((prev) => [...prev, event])
+            setStream((prev) => ({
+              jobId: prev.jobId || event.job_id || null,
+              events: [...prev.events, event],
+              interrupted: false,
+            }))
+
+            // The pipeline reports its job id on the very first event, so the
+            // progress view can fall back to polling from here on.
+            if (event.job_id) {
+              setTrackedJobId((prev) => prev || event.job_id || null)
+            }
 
             if (event.type === "complete") {
-              setPipelineStatus("complete")
-              setCompletedJobId(event.job_id || null)
               setRefreshTrigger((n) => n + 1)
-            } else if (event.type === "error") {
-              setPipelineStatus("failed")
             }
           }
         )
       } catch (err) {
-        setPipelineStatus("failed")
-        setProgressEvents((prev) => [
-          ...prev,
-          {
-            type: "error" as const,
-            message: err instanceof Error ? err.message : "Pipeline failed",
-          },
-        ])
+        // If the run has a job id, it is still executing server-side - keep
+        // tracking it by polling instead of declaring the whole job failed.
+        setStream((prev) => {
+          if (prev.jobId) {
+            return { ...prev, interrupted: true }
+          }
+          return {
+            ...prev,
+            events: [
+              ...prev.events,
+              {
+                type: "error" as const,
+                message: err instanceof Error ? err.message : "Pipeline failed",
+              },
+            ],
+          }
+        })
+        setRefreshTrigger((n) => n + 1)
       }
     },
     [config, oidcAuth]
   )
 
   const handleSelectJob = useCallback((job: Job) => {
-    setSelectedJob(job)
+    setSelectedJobId(job.jobId)
+    setTrackedJobId(job.jobId)
     if (job.status === "complete") {
       setView("results")
     } else {
@@ -102,11 +159,18 @@ export default function BlueprintPage() {
   }, [])
 
   const handleViewResults = useCallback(() => {
-    if (completedJobId) {
-      setSelectedJob({ jobId: completedJobId } as Job)
+    if (resolvedJobId) {
+      setSelectedJobId(resolvedJobId)
       setView("results")
     }
-  }, [completedJobId])
+  }, [resolvedJobId])
+
+  const handleBack = useCallback(() => {
+    setView("dashboard")
+    setSelectedJobId(null)
+    setTrackedJobId(null)
+    setRefreshTrigger((n) => n + 1)
+  }, [])
 
   if (!isAuthenticated) {
     return (
@@ -123,15 +187,7 @@ export default function BlueprintPage() {
       <header className="bg-white border-b px-6 py-3 flex items-center justify-between">
         <div className="flex items-center gap-4">
           {view !== "dashboard" && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                setView("dashboard")
-                setSelectedJob(null)
-                setCompletedJobId(null)
-              }}
-            >
+            <Button variant="ghost" size="sm" onClick={handleBack}>
               <ArrowLeft className="w-4 h-4 mr-1" />
               Back
             </Button>
@@ -175,8 +231,15 @@ export default function BlueprintPage() {
 
         {view === "progress" && (
           <div className="space-y-4">
-            <JobProgress events={progressEvents} status={pipelineStatus} />
-            {pipelineStatus === "complete" && (
+            <JobProgress
+              events={liveEvents}
+              job={polledJob}
+              isPolling={isPolling}
+              streamInterrupted={stream.interrupted}
+              pollError={pollError}
+              onRetry={refresh}
+            />
+            {progress.status === "complete" && (
               <div className="text-center">
                 <Button onClick={handleViewResults}>View Results</Button>
               </div>
@@ -184,8 +247,8 @@ export default function BlueprintPage() {
           </div>
         )}
 
-        {view === "results" && selectedJob && (
-          <ResultsViewer jobId={selectedJob.jobId} />
+        {view === "results" && selectedJobId && (
+          <ResultsViewer jobId={selectedJobId} />
         )}
       </main>
     </div>

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import { FileText, Clock, CheckCircle2, XCircle, Loader2, Trash2 } from "lucide-react"
 import { listJobs, deleteJob, Job } from "@/services/blueprintApi"
 import { useAuth } from "@/hooks/useAuth"
+import { isJobStalled, stageLabel } from "@/lib/jobStages"
 import {
   AlertDialog,
   AlertDialogAction,
@@ -12,6 +13,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+
+const LIST_REFRESH_MS = 10000
 
 interface JobListProps {
   onSelectJob: (job: Job) => void
@@ -32,6 +35,20 @@ export default function JobList({ onSelectJob, refreshTrigger }: JobListProps) {
       .then(setJobs)
       .finally(() => setLoading(false))
   }, [token, refreshTrigger])
+
+  // Keep the list live while any job is still running, so its stage stays current
+  // without the user having to leave and re-enter the dashboard.
+  const hasRunningJob = jobs.some((job) => job.status === "processing")
+
+  useEffect(() => {
+    if (!token || !hasRunningJob) return
+    const timer = setInterval(() => {
+      listJobs(token)
+        .then(setJobs)
+        .catch(() => undefined)
+    }, LIST_REFRESH_MS)
+    return () => clearInterval(timer)
+  }, [token, hasRunningJob])
 
   async function handleDelete() {
     if (!token || !confirmJob) return
@@ -80,9 +97,17 @@ export default function JobList({ onSelectJob, refreshTrigger }: JobListProps) {
                   {job.pdfKey.split("/").pop() || "Blueprint"}
                 </p>
                 <p className="text-xs text-gray-500">
-                  {job.progress}
-                  {job.currentStage && ` - Stage ${job.currentStage.replace("stage_", "")}/8`}
+                  {job.status === "processing" && stageLabel(job.currentStage)
+                    ? stageLabel(job.currentStage)
+                    : job.progress}
                 </p>
+                {job.status === "processing" && (
+                  <p className="text-xs text-blue-600">
+                    {isJobStalled(job)
+                      ? "No recent update - may have stopped"
+                      : "In progress - click to track"}
+                  </p>
+                )}
               </div>
               <div className="text-xs text-gray-400 flex items-center gap-1">
                 <Clock className="w-3 h-3" />
