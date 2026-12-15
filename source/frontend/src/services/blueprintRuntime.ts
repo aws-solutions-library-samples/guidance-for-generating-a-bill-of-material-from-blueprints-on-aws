@@ -1,10 +1,16 @@
 /**
  * Client for invoking the Blueprint Analyzer AgentCore Runtime.
- * Streams SSE progress events back to the UI.
+ *
+ * The runtime registers the job, answers with a single `accepted` event carrying
+ * the job id, and then runs the pipeline detached from this request. So this call
+ * returns in about a second and the UI follows the run by polling the job record
+ * (see `useJobPolling`) rather than by holding the connection open for the whole
+ * analysis. Progress events are still parsed, for the chat pattern and for any
+ * future stage streaming.
  */
 
 export interface BlueprintProgressEvent {
-  type: "progress" | "stage_start" | "stage_done" | "complete" | "error"
+  type: "accepted" | "progress" | "stage_start" | "stage_done" | "complete" | "error"
   stage?: string
   stage_number?: number
   total_stages?: number

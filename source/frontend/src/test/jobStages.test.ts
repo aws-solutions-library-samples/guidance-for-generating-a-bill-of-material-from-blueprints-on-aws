@@ -187,6 +187,41 @@ describe("deriveJobProgress - reconnect by polling", () => {
   })
 })
 
+describe("deriveJobProgress - detached runs", () => {
+  const accepted: ProgressEvent = {
+    type: "accepted",
+    job_id: "job-1",
+    message: "Analysis job job-1 started",
+  }
+
+  it("does not treat the acceptance acknowledgement as a live stream", () => {
+    // The runtime answers with `accepted` and then runs detached, so this event
+    // must not count as progress - otherwise stall detection is suppressed for
+    // the rest of the run and a dead job looks healthy forever.
+    const stale = job({
+      currentStage: "stage_2",
+      updatedAt: Math.floor((NOW - STALL_THRESHOLD_MS - 1000) / 1000),
+    })
+    const derived = deriveJobProgress({ events: [accepted], job: stale, now: NOW })
+
+    expect(derived.hasLiveStream).toBe(false)
+    expect(derived.isStalled).toBe(true)
+  })
+
+  it("shows polled progress rather than the acknowledgement message", () => {
+    const running = job({ currentStage: "stage_3", progress: "Extracting materials" })
+    const derived = deriveJobProgress({ events: [accepted], job: running, now: NOW })
+
+    expect(derived.message).toBe("Extracting materials")
+    expect(derived.activeStage).toBe(3)
+    expect(derived.status).toBe("processing")
+  })
+
+  it("still reports the job id from the acknowledgement", () => {
+    expect(jobIdFromEvents([accepted])).toBe("job-1")
+  })
+})
+
 describe("jobIdFromEvents", () => {
   it("picks up the job id from the first event that carries one", () => {
     expect(

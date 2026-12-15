@@ -55,6 +55,27 @@ export const REQUIRED_STAGES = PIPELINE_STAGES.filter((s) => !s.optional).length
 /** A processing job with no status update for this long is treated as stalled. */
 export const STALL_THRESHOLD_MS = 10 * 60 * 1000
 
+/**
+ * Event types that report actual pipeline progress.
+ *
+ * The runtime answers an analysis request with a single `accepted` event and then
+ * runs the pipeline detached, so that acknowledgement is not a live stream: it
+ * carries no stage, and counting it as one would both pin the status message to
+ * "started" and suppress stall detection for the rest of the run.
+ */
+const LIVE_PROGRESS_TYPES = new Set([
+  "progress",
+  "stage_start",
+  "stage_done",
+  "complete",
+  "error",
+])
+
+/** True when an event reports progress rather than merely acknowledging the request. */
+export function isLiveProgressEvent(event: ProgressEvent): boolean {
+  return LIVE_PROGRESS_TYPES.has(event.type)
+}
+
 /** Parse a DynamoDB `currentStage` value such as "stage_3" into a stage number. */
 export function parseStageKey(stage?: string | null): number {
   if (!stage) return 0
@@ -208,7 +229,9 @@ export function deriveJobProgress({
     percent = Math.max(0, Math.min(99, Math.round((credit / expectedStages) * 100)))
   }
 
-  const lastEventMessage = [...events].reverse().find((e) => e.message)?.message
+  const lastEventMessage = [...events]
+    .reverse()
+    .find((e) => isLiveProgressEvent(e) && e.message)?.message
   let message: string
   if (status === "complete") {
     message = lastEventMessage || "Analysis complete"
@@ -222,7 +245,7 @@ export function deriveJobProgress({
   }
 
   const lastUpdatedAt = job?.updatedAt ?? job?.createdAt
-  const hasLiveStream = events.length > 0
+  const hasLiveStream = events.some(isLiveProgressEvent)
   const isStalled =
     status === "processing" &&
     !hasLiveStream &&

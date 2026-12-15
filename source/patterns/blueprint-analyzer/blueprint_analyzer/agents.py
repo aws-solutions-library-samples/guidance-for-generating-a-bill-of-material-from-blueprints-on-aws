@@ -36,16 +36,38 @@ REGION = os.environ.get("AWS_DEFAULT_REGION", "us-east-1")
 OPUS_MODEL_ID = os.environ.get("OPUS_MODEL_ID", "us.anthropic.claude-opus-5-5")
 SONNET_MODEL_ID = os.environ.get("SONNET_MODEL_ID", "us.anthropic.claude-sonnet-5-5")
 
+# Output-token budgets, split by how much each agent has to write.
+#
+# Per-page agents describe one sheet, so their output is bounded by the sheet.
+# The consolidation agents (material estimate, project summary, audit) each emit
+# a single document covering the whole drawing set, so their output grows with
+# page count and needs a far larger ceiling. A shared 8192 budget truncated
+# save_material_estimate mid-JSON on a 13-page set and failed the run with
+# MaxTokensReachedException, so every budget here has headroom over what the
+# failing run needed. All three values are verified accepted by Opus 5.5 and
+# Sonnet 5.5 in us-west-2; raising a ceiling costs nothing until a response
+# actually uses it, since Bedrock bills generated tokens, not the budget.
+PAGE_MAX_TOKENS = int(os.environ.get("PAGE_MAX_TOKENS", "16384"))
+VISION_MAX_TOKENS = int(os.environ.get("VISION_MAX_TOKENS", "32768"))
+CONSOLIDATION_MAX_TOKENS = int(os.environ.get("CONSOLIDATION_MAX_TOKENS", "128000"))
+
 OPUS_MODEL = BedrockModel(
     model_id=OPUS_MODEL_ID,
     region_name=REGION,
-    max_tokens=16384,
+    max_tokens=VISION_MAX_TOKENS,
 )
 
 SONNET_MODEL = BedrockModel(
     model_id=SONNET_MODEL_ID,
     region_name=REGION,
-    max_tokens=8192,
+    max_tokens=PAGE_MAX_TOKENS,
+)
+
+# Same model, raised ceiling - used only by the whole-set consolidation agents.
+SONNET_CONSOLIDATION_MODEL = BedrockModel(
+    model_id=SONNET_MODEL_ID,
+    region_name=REGION,
+    max_tokens=CONSOLIDATION_MAX_TOKENS,
 )
 
 PDF_SPLITTER_PROMPT = """You are a PDF processing agent. Your job is to split a blueprint PDF into individual page images for analysis.
@@ -328,7 +350,7 @@ def extract_materials_parallel(analysis_dir: str, materials_dir: str, max_worker
 
 def create_material_summarizer() -> Agent:
     return Agent(
-        model=SONNET_MODEL,
+        model=SONNET_CONSOLIDATION_MODEL,
         name="material_summarizer",
         system_prompt=MATERIAL_SUMMARY_PROMPT,
         tools=[read_analysis, list_analysis_files, save_material_estimate],
@@ -337,7 +359,7 @@ def create_material_summarizer() -> Agent:
 
 def create_project_summarizer() -> Agent:
     return Agent(
-        model=SONNET_MODEL,
+        model=SONNET_CONSOLIDATION_MODEL,
         name="project_summarizer",
         system_prompt=PROJECT_SUMMARIZER_PROMPT,
         tools=[read_analysis, list_analysis_files, save_project_summary],
@@ -346,7 +368,7 @@ def create_project_summarizer() -> Agent:
 
 def create_auditor() -> Agent:
     return Agent(
-        model=SONNET_MODEL,
+        model=SONNET_CONSOLIDATION_MODEL,
         name="auditor",
         system_prompt=AUDITOR_PROMPT,
         tools=[read_analysis, list_analysis_files, save_audit_report],
@@ -355,7 +377,7 @@ def create_auditor() -> Agent:
 
 def create_remediator() -> Agent:
     return Agent(
-        model=SONNET_MODEL,
+        model=SONNET_CONSOLIDATION_MODEL,
         name="remediator",
         system_prompt=REMEDIATOR_PROMPT,
         tools=[read_analysis, list_analysis_files, save_project_summary],
