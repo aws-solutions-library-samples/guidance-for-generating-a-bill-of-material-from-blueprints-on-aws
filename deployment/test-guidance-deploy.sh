@@ -123,14 +123,14 @@ if __name__ == "__main__":
 PYTHON_SCRIPT
 
 # Enable Claude Opus (vision/page analysis)
-python3 /tmp/enable-bedrock.py "anthropic.claude-opus-4-6-v1" "$AWS_REGION"
+python3 /tmp/enable-bedrock.py "anthropic.claude-opus-5-5" "$AWS_REGION"
 RESULT=$?
 if [ $RESULT -ne 0 ]; then
     echo "WARNING: Could not enable Claude Opus model"
 fi
 
 # Enable Claude Sonnet (text stages + chat)
-python3 /tmp/enable-bedrock.py "anthropic.claude-sonnet-4-20250514-v1:0" "$AWS_REGION"
+python3 /tmp/enable-bedrock.py "anthropic.claude-sonnet-5-5" "$AWS_REGION"
 RESULT=$?
 if [ $RESULT -ne 0 ]; then
     echo "WARNING: Could not enable Claude Sonnet model"

@@ -9,7 +9,6 @@ import logging
 import os
 import uuid
 
-import boto3
 from bedrock_agentcore.runtime import BedrockAgentCoreApp, RequestContext
 from utils.auth import extract_user_id_from_context
 
@@ -70,7 +69,6 @@ async def invocations(payload, context: RequestContext):
         return
 
     user_id = extract_user_id_from_context(context)
-    session_id = payload.get("runtimeSessionId")
     pdf_key = payload.get("pdf_key") or payload.get("prompt", "")
 
     if not pdf_key:

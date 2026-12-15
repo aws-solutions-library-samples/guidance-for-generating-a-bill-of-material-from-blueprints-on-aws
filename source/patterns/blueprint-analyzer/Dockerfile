@@ -15,11 +15,11 @@ COPY tools/ agentcore_tools/
 # Copy and install agent-specific requirements
 COPY patterns/blueprint-analyzer/requirements.txt requirements.txt
 RUN uv pip install --no-cache -r requirements.txt && \
-    uv pip install --no-cache aws-opentelemetry-distro==0.16.0
+    uv pip install --no-cache aws-opentelemetry-distro==0.24.0
 
 # Install FAST package with only core dependencies
 RUN uv pip install --no-cache -e . --no-deps && \
-    uv pip install --no-cache requests>=2.31.0
+    uv pip install --no-cache requests>=2.34.0
 
 # Create non-root user
 RUN useradd -m -u 1000 bedrock_agentcore

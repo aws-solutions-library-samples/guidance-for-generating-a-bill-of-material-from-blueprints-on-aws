@@ -1,6 +1,6 @@
 """Structured output schemas for deterministic blueprint analysis results."""
 
-from typing import TypedDict, NotRequired
+from typing import NotRequired, TypedDict
 
 
 class PageIdentification(TypedDict):

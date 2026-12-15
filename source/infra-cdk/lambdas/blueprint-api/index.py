@@ -83,11 +83,13 @@ def _upload_file(event, headers):
     return {
         "statusCode": 200,
         "headers": headers,
-        "body": json.dumps({
-            "uploadUrl": presigned_url,
-            "pdfKey": key,
-            "uploadId": upload_id,
-        }),
+        "body": json.dumps(
+            {
+                "uploadUrl": presigned_url,
+                "pdfKey": key,
+                "uploadId": upload_id,
+            }
+        ),
     }
 
 
@@ -252,8 +254,11 @@ def _get_pages(event, job_id, headers):
         Bucket=BUCKET_NAME, Prefix=analysis_prefix
     )
     analysis_files = sorted(
-        [obj["Key"] for obj in analysis_resp.get("Contents", [])
-         if obj["Key"].endswith("_analysis.json")]
+        [
+            obj["Key"]
+            for obj in analysis_resp.get("Contents", [])
+            if obj["Key"].endswith("_analysis.json")
+        ]
     )
 
     pages = []
@@ -393,9 +398,8 @@ def _delete_s3_prefix(prefix):
 
 
 def _cors_headers(event):
-    origin = (
-        event.get("headers", {}).get("origin", "")
-        or event.get("headers", {}).get("Origin", "")
+    origin = event.get("headers", {}).get("origin", "") or event.get("headers", {}).get(
+        "Origin", ""
     )
 
     return {

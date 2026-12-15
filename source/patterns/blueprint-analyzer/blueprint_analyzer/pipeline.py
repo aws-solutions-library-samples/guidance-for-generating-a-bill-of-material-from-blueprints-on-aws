@@ -15,7 +15,7 @@ from blueprint_analyzer.agents import (
     create_remediator,
     extract_materials_parallel,
 )
-from blueprint_analyzer.storage import S3Storage, DynamoDBJobs
+from blueprint_analyzer.storage import DynamoDBJobs, S3Storage
 
 
 async def run_pipeline(

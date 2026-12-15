@@ -1,8 +1,6 @@
 """S3-backed page image reader for the blueprint chat agent."""
 
 import io
-import tempfile
-from pathlib import Path
 
 import boto3
 from PIL import Image
@@ -19,7 +17,7 @@ def _resize_image(image_bytes: bytes) -> bytes:
     scale = 0.85
     while True:
         new_size = (int(img.width * scale), int(img.height * scale))
-        resized = img.resize(new_size, Image.LANCZOS)
+        resized = img.resize(new_size, Image.Resampling.LANCZOS)
         buf = io.BytesIO()
         resized.save(buf, format="PNG", optimize=True)
         result = buf.getvalue()

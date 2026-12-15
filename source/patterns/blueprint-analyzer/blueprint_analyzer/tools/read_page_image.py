@@ -40,7 +40,7 @@ def _resize_image(image_path: Path) -> bytes:
     scale = 0.85
     while True:
         new_size = (int(img.width * scale), int(img.height * scale))
-        resized = img.resize(new_size, Image.LANCZOS)
+        resized = img.resize(new_size, Image.Resampling.LANCZOS)
         buf = io.BytesIO()
         resized.save(buf, format="PNG", optimize=True)
         image_bytes = buf.getvalue()

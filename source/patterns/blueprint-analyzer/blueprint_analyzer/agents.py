@@ -15,15 +15,14 @@ from blueprint_analyzer.tools.pdf_tools import (
     list_analysis_files,
     list_page_images,
     read_analysis,
-    save_analysis,
     split_pdf_to_images,
 )
 from blueprint_analyzer.tools.structured_tools import (
+    save_audit_report,
+    save_material_estimate,
     save_page_analysis,
     save_page_materials,
-    save_material_estimate,
     save_project_summary,
-    save_audit_report,
 )
 
 TOOLS_DIR = Path(__file__).parent / "tools"
@@ -34,10 +33,8 @@ REGION = os.environ.get("AWS_DEFAULT_REGION", "us-east-1")
 # Bedrock model IDs are configurable via environment variables so they can be
 # updated (e.g. when a model is deprecated) or changed per region without code
 # changes. The defaults below reflect the models this pipeline was built against.
-OPUS_MODEL_ID = os.environ.get("OPUS_MODEL_ID", "us.anthropic.claude-opus-4-6-v1")
-SONNET_MODEL_ID = os.environ.get(
-    "SONNET_MODEL_ID", "us.anthropic.claude-sonnet-4-20250514-v1:0"
-)
+OPUS_MODEL_ID = os.environ.get("OPUS_MODEL_ID", "us.anthropic.claude-opus-5-5")
+SONNET_MODEL_ID = os.environ.get("SONNET_MODEL_ID", "us.anthropic.claude-sonnet-5-5")
 
 OPUS_MODEL = BedrockModel(
     model_id=OPUS_MODEL_ID,
@@ -304,7 +301,6 @@ def extract_materials_parallel(analysis_dir: str, materials_dir: str, max_worker
     materials_dir.mkdir(parents=True, exist_ok=True)
 
     analyses = sorted(analysis_dir.glob("page_*_analysis.json"))
-    total = len(analyses)
 
     to_extract = []
     for a in analyses:

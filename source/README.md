@@ -91,8 +91,8 @@ These deployment instructions are optimized to best work on **Amazon Linux 2023*
 
 - AWS account with permissions to create: S3 buckets, CloudFront distributions, Cognito User Pools, Amplify Hosting projects, Bedrock AgentCore resources, API Gateway, Lambda functions, DynamoDB tables, IAM roles and policies, ECR repositories
 - Amazon Bedrock model access enabled for:
-  - `anthropic.claude-opus-4-6-v1` (Claude Opus — used for vision/page analysis)
-  - `anthropic.claude-sonnet-4-20250514-v1:0` (Claude Sonnet — used for text stages and chat)
+  - `anthropic.claude-opus-5-5` (Claude Opus — used for vision/page analysis)
+  - `anthropic.claude-sonnet-5-5` (Claude Sonnet — used for text stages and chat)
 - Docker daemon running (required for building the AgentCore container image)
 
 ### AWS CDK bootstrap
